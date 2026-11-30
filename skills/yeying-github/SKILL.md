@@ -45,6 +45,19 @@ GitHub tokens are not consumed like one-time secrets. API publication and PR ope
 
 The default is `api`. Override it with `--mode`, `YEYING_GITHUB_MODE`, a matched project setting, or `[github].mode`, in that order.
 
+## Fork Main After A Merge
+
+YeYing upstream repositories currently merge PRs with GitHub's **Create a merge commit** strategy. The resulting upstream merge commit keeps the PR head as a parent, so the contributor's `origin/main` remains an ancestor of `upstream/main` after the PR merges.
+
+- After a PR merges, leave the contributor's `main` at the PR head. Do not sync `upstream/main` back to `origin/main` solely to copy GitHub's merge commit.
+- Start the next change from that contributor `main`, then commit and publish normally. GitHub compares the new commits against the upstream base and excludes the already merged history.
+- If an existing checkout is behind `origin/main` because an earlier workflow synced the merge commit, fast-forward the local branch to `origin/main` before starting new work, after confirming there are no local-only commits or uncommitted changes. This establishes the baseline for the no-post-merge-sync workflow.
+- API mode already avoids a pre-delivery upstream sync. Keep using it for this workflow.
+- Git mode runs `scripts/sync.sh` by default. Pass `--skip-sync` to the delivery wrapper so the script does not rebase the contributor branch onto `upstream/main` before publishing.
+- Before publishing, confirm `origin/main` is an ancestor of `HEAD`, the upstream merge history contains the prior PR head, and the PR comparison contains only the current change.
+
+If an upstream repository changes away from merge commits, reassess this workflow before the next delivery. Squash and rebase merges do not preserve the contributor PR head as an ancestor of upstream history.
+
 ## Credentials
 
 - `fork_token` publishes already committed objects and updates personal `origin/main` in API mode. Git mode does not use it because Git transport authenticates through SSH or an HTTPS credential helper.
